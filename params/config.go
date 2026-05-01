@@ -62,11 +62,17 @@ var (
 		ShanghaiTime:            newUint64(1681338455),
 		CancunTime:              newUint64(1710338135),
 		PragueTime:              newUint64(1746612311),
+		OsakaTime:               newUint64(1764798551),
+		BPO1Time:                newUint64(1765290071),
+		BPO2Time:                newUint64(1767747671),
 		DepositContractAddress:  common.HexToAddress("0x00000000219ab540356cbb839cbe05303d7705fa"),
 		Ethash:                  new(EthashConfig),
 		BlobScheduleConfig: &BlobScheduleConfig{
 			Cancun: DefaultCancunBlobConfig,
 			Prague: DefaultPragueBlobConfig,
+			Osaka:  DefaultOsakaBlobConfig,
+			BPO1:   DefaultBPO1BlobConfig,
+			BPO2:   DefaultBPO2BlobConfig,
 		},
 	}
 	// HoleskyChainConfig contains the chain parameters to run a node on the Holesky test network.
@@ -226,9 +232,11 @@ var (
 		CancunTime:              newUint64(0),
 		TerminalTotalDifficulty: big.NewInt(0),
 		PragueTime:              newUint64(0),
+		OsakaTime:               newUint64(0),
 		BlobScheduleConfig: &BlobScheduleConfig{
 			Cancun: DefaultCancunBlobConfig,
 			Prague: DefaultPragueBlobConfig,
+			Osaka:  DefaultOsakaBlobConfig,
 		},
 	}
 
@@ -676,16 +684,19 @@ func (c *ChainConfig) String() string {
 		result += fmt.Sprintf(", MantleMetaTxV3UpgradeTime: %v", *c.MetaTxV3UpgradeTime)
 	}
 	if c.ProxyOwnerUpgradeTime != nil {
-		result += fmt.Sprintf(", MantleSkadiTime: %v", *c.ProxyOwnerUpgradeTime)
+		result += fmt.Sprintf(", ProxyOwnerUpgradeTime: %v", *c.ProxyOwnerUpgradeTime)
 	}
 	if c.MantleEverestTime != nil {
-		result += fmt.Sprintf(", MantleLimbTime: %v", *c.MantleEverestTime)
+		result += fmt.Sprintf(", MantleEverestTime: %v", *c.MantleEverestTime)
 	}
 	if c.MantleSkadiTime != nil {
 		result += fmt.Sprintf(", MantleSkadiTime: %v", *c.MantleSkadiTime)
 	}
 	if c.MantleLimbTime != nil {
 		result += fmt.Sprintf(", MantleLimbTime: %v", *c.MantleLimbTime)
+	}
+	if c.MantleArsiaTime != nil {
+		result += fmt.Sprintf(", MantleArsiaTime: %v", *c.MantleArsiaTime)
 	}
 	result += "}"
 	return result
@@ -1625,7 +1636,6 @@ func (err *ConfigCompatError) Error() string {
 // Rules is a one time interface meaning that it shouldn't be used in between transition
 // phases.
 type Rules struct {
-	ChainID                                                 *big.Int
 	IsHomestead, IsEIP150, IsEIP155, IsEIP158               bool
 	IsEIP2929, IsEIP4762                                    bool
 	IsByzantium, IsConstantinople, IsPetersburg, IsIstanbul bool
@@ -1644,15 +1654,10 @@ type Rules struct {
 
 // Rules ensures c's ChainID is not nil.
 func (c *ChainConfig) Rules(num *big.Int, isMerge bool, timestamp uint64) Rules {
-	chainID := c.ChainID
-	if chainID == nil {
-		chainID = new(big.Int)
-	}
 	// disallow setting Merge out of order
 	isMerge = isMerge && c.IsLondon(num)
 	isVerkle := isMerge && c.IsVerkle(num, timestamp)
 	return Rules{
-		ChainID:          new(big.Int).Set(chainID),
 		IsHomestead:      c.IsHomestead(num),
 		IsEIP150:         c.IsEIP150(num),
 		IsEIP155:         c.IsEIP155(num),
